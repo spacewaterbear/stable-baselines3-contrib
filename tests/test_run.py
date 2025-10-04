@@ -3,7 +3,7 @@ import pytest
 from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.vec_env import VecNormalize
 
-from sb3_contrib import ARS, QRDQN, TQC, TRPO, CrossQ, MaskablePPO
+from sb3_contrib import ARS, QRDQN, TQC, TRPO, CrossQ, MaskablePPO, MaskableRecurrentPPO
 from sb3_contrib.common.envs import InvalidActionEnvDiscrete
 from sb3_contrib.common.vec_env import AsyncEval
 
@@ -174,3 +174,18 @@ def test_ep_buffers_stats_window_size(algo, stats_window_size):
     model.learn(total_timesteps=10)
     assert model.ep_info_buffer.maxlen == stats_window_size
     assert model.ep_success_buffer.maxlen == stats_window_size
+
+
+def test_maskable_recurrent_ppo():
+    """Test MaskableRecurrentPPO with InvalidActionEnvDiscrete"""
+    env = InvalidActionEnvDiscrete(dim=20, n_invalid_actions=10)
+    model = MaskableRecurrentPPO("MlpLstmPolicy", env, n_steps=64, policy_kwargs=dict(net_arch=[16]))
+    model.learn(128)
+
+
+@pytest.mark.parametrize("use_masking", [False, True])
+def test_maskable_recurrent_ppo_masking(use_masking):
+    """Test MaskableRecurrentPPO with and without masking"""
+    env = InvalidActionEnvDiscrete(dim=20, n_invalid_actions=10)
+    model = MaskableRecurrentPPO("MlpLstmPolicy", env, n_steps=64, policy_kwargs=dict(net_arch=[16]))
+    model.learn(128, use_masking=use_masking)

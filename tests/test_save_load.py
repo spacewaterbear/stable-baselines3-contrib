@@ -13,9 +13,9 @@ from stable_baselines3.common.envs import FakeImageEnv, IdentityEnv, IdentityEnv
 from stable_baselines3.common.utils import get_device
 from stable_baselines3.common.vec_env import DummyVecEnv
 
-from sb3_contrib import ARS, QRDQN, TQC, TRPO, CrossQ
+from sb3_contrib import ARS, QRDQN, TQC, TRPO, CrossQ, MaskableRecurrentPPO
 
-MODEL_LIST = [ARS, QRDQN, TQC, TRPO, CrossQ]
+MODEL_LIST = [ARS, QRDQN, TQC, TRPO, CrossQ, MaskableRecurrentPPO]
 
 
 def rand_like(tensor: th.Tensor) -> th.Tensor:
@@ -27,9 +27,9 @@ def rand_like(tensor: th.Tensor) -> th.Tensor:
 
 def select_env(model_class: BaseAlgorithm) -> gym.Env:
     """
-    Selects an environment with the correct action space as QRDQN only supports discrete action space
+    Selects an environment with the correct action space as QRDQN and MaskableRecurrentPPO only support discrete action space
     """
-    if model_class == QRDQN:
+    if model_class in [QRDQN, MaskableRecurrentPPO]:
         return IdentityEnv(10)
     else:
         return IdentityEnvBox(-10, 10)
