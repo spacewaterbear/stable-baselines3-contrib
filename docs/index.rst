@@ -34,6 +34,7 @@ RL Baselines3 Zoo also offers a simple interface to train, evaluate agents and d
   modules/ars
   modules/crossq
   modules/ppo_mask
+  modules/ppo_mask_recurrent
   modules/ppo_recurrent
   modules/qrdqn
   modules/tqc

@@ -114,6 +114,53 @@ Train a PPO agent with a recurrent policy on the CartPole environment.
      episode_starts = dones
      vec_env.render("human")
 
+MaskableRecurrentPPO
+---------------------
+
+Train a PPO agent with both recurrent policy (LSTM) and invalid action masking on a toy environment.
+
+.. warning::
+  You must use ``MaskableEvalCallback`` from ``sb3_contrib.common.maskable.callbacks`` instead of the base ``EvalCallback`` to properly evaluate a model with action masks.
+  Similarly, you must use ``evaluate_policy`` from ``sb3_contrib.common.maskable.evaluation`` instead of the SB3 one.
+
+.. note::
+  It is particularly important to pass both the ``lstm_states`` (or ``state``) and ``episode_start`` arguments to the ``predict()`` method,
+  so the cell and hidden states of the LSTM are correctly updated. Additionally, you must pass ``action_masks`` when using masking.
+
+.. code-block:: python
+
+ import numpy as np
+
+ from sb3_contrib import MaskableRecurrentPPO
+ from sb3_contrib.common.envs import InvalidActionEnvDiscrete
+ from sb3_contrib.common.maskable.utils import get_action_masks
+
+ env = InvalidActionEnvDiscrete(dim=80, n_invalid_actions=60)
+ model = MaskableRecurrentPPO("MlpLstmPolicy", env, verbose=1)
+ model.learn(5000)
+ model.save("maskable_recurrent_ppo")
+
+ vec_env = model.get_env()
+ obs = vec_env.reset()
+ # Cell and hidden state of the LSTM
+ lstm_states = None
+ num_envs = 1
+ # Episode start signals are used to reset the lstm states
+ episode_starts = np.ones((num_envs,), dtype=bool)
+ while True:
+     # Retrieve current action mask
+     action_masks = get_action_masks(vec_env)
+     action, lstm_states = model.predict(
+         obs,
+         state=lstm_states,
+         episode_start=episode_starts,
+         deterministic=True,
+         action_masks=action_masks
+     )
+     obs, rewards, dones, info = vec_env.step(action)
+     episode_starts = dones
+     vec_env.render("human")
+
 CrossQ
 ------
 
