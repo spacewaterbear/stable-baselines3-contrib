@@ -82,9 +82,7 @@ class MaskableRecurrentActorCriticPolicy(RecurrentActorCriticPolicy):
         enable_critic_lstm: bool = True,
         lstm_kwargs: Optional[dict[str, Any]] = None,
     ):
-        # Note: we need to override action_dist before calling super().__init__()
-        # because the parent's _build() method uses self.action_dist
-        # We'll set it here, but _build() will be called by the parent
+        # First call parent __init__ which builds the network with standard distribution
         super().__init__(
             observation_space,
             action_space,
@@ -111,6 +109,15 @@ class MaskableRecurrentActorCriticPolicy(RecurrentActorCriticPolicy):
         )
         # Override action distribution to use maskable version
         self.action_dist = make_masked_proba_distribution(action_space)
+
+        # Rebuild action_net with the maskable distribution
+        # action_net was built in parent's _build() with the wrong distribution
+        # We need to rebuild it now that we have the correct maskable distribution
+        self.action_net = self.action_dist.proba_distribution_net(latent_dim=self.mlp_extractor.latent_dim_pi)
+
+        # Recreate optimizer with updated parameters (including new action_net)
+        if self.optimizer_class is not None:
+            self.optimizer = self.optimizer_class(self.parameters(), lr=lr_schedule(1), **self.optimizer_kwargs)
 
     def _get_action_dist_from_latent(self, latent_pi: th.Tensor) -> MaskableDistribution:
         """
